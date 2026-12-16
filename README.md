@@ -10,6 +10,13 @@ the Nitro Design page builder) lives in the `nitrocode` module. See `docs/module
 > anything. Studio is built to be driven by an agent too: prefer the CLI
 > (`npm run studio -- ...`) to inspect and run jobs.
 
+## Source repositories
+
+- **Core (public):** `git@github.com:webrium/studio.git`: this repository (projects, plugins, jobs, export, the module loader).
+- **NitroCode module (private, commercial):** `git@github.com:webrium/studio-modules-nitrocode.git`, cloned into `modules/nitrocode/` (that folder is in `.gitignore` of the core and has its own `.git`). It holds Nitro Design, the theme, the design library and their docs (`modules/nitrocode/docs/`).
+  Setup: `git clone git@github.com:webrium/studio-modules-nitrocode.git modules/nitrocode`. Without it the core still runs (plain Webrium project type, no NitroCode UI).
+- `org-plugins` has its own private repository; Studio clones it into `data/cache/repos/` (ignored). Never commit it, `data/` or `.env` to either repository. Commit module changes inside `modules/nitrocode/`, core changes in the root.
+
 ## Status and roadmap
 
 | Phase | Scope | Status |
