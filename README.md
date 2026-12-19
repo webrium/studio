@@ -28,7 +28,7 @@ the Nitro Design page builder) lives in the `nitrocode` module. See `docs/module
 | 3 | Export: build, then zip the project **including `vendor/`**, without `node_modules`, `system-docs`, `org-plugins` and secrets, see `docs/export.md` | **done** |
 | 4 | Brand colours and theme: palette, semantic colour tokens, generated `tokens.css` + daisyUI theme in the client plugin, see `modules/nitrocode/docs/theme.md` | **done** |
 | 5–6 | *Removed.* A page workshop on top of `pagebuilder2` and a Studio template library of its sections were built first and then dropped (pagebuilder2 has a closed set of item types and classes): replaced by Nitro Design, phase 7 | **removed** |
-| 7 | **Nitro Design**: Studio's own design engine, independent of `pagebuilder2`. Sections are real code (PHP view + free Tailwind classes) copied into the site theme; the home page is a Cms dynamic data-builder page, so its text stays editable in the admin panel and through NitroApi. First slice: 1 hero, 1 features section, 1 home template, apply job, preview, content editing; see `modules/nitrocode/docs/nitro-design.md` | **first slice done, section operations done** |
+| 7 | **Nitro Design**: Studio's own design engine, independent of `pagebuilder2`. Sections are real code (PHP view + free Tailwind classes) copied into the site theme; the home page is a Cms dynamic data-builder page, so its text stays editable in the admin panel and through NitroApi. First slice: 1 hero, 1 features section, 1 home template, apply job, preview, content editing; see `modules/nitrocode/docs/nitro-design.md` | **in progress: engine, site templates, motion, forms and theme views done; building the ready-made template library (`angle` done, next designs wait for the user's references); hand-over in `docs/development-status.md`** |
 
 Decisions already taken:
 
@@ -37,8 +37,9 @@ Decisions already taken:
 - The NitroApi key is created **without changing `cms` or the site's code**:
   either an admin creates it and gives it to Studio, or a side script registers a
   token in the site's database.
-- Sites are single-language by default (`fa`); multilingual setup is left to the
-  site admin or Claude Code.
+- Sites are single-language, `fa` by default. A site template lists the languages
+  its sample content has (`locales`) and the apply dialog chooses one (it can also
+  set `LOCALE`); real multilingual setup is left to the site admin or Claude Code.
 - Studio only runs sites in development mode; it edits template, theme, colours
   and plugins, and exports a zip.
 

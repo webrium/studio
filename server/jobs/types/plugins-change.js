@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import { COMPOSER_ENV, COMPOSER_FLAGS, artisan, httpStatus, inDir, project, readJson } from '../../projects/helpers.js';
 import { PLUGIN_SOURCE, ensureRepo } from '../../projects/sources.js';
 import { planChange } from '../../projects/plugin-plan.js';
+import { npmPackagesOf, npmMissing } from '../../projects/plugin-npm.js';
 import {
   addSetupNote, findSetupGuide, protectedNames, readAvailable, readInstalled, removeSetupNote,
 } from '../../projects/plugins.js';
@@ -130,6 +131,25 @@ export default {
       },
     },
     {
+      key: 'npm_deps',
+      title: 'Install npm packages the plugins need',
+      async run(ctx) {
+        const row = project(ctx);
+        const wanted = npmPackagesOf(readAvailable(), ctx.state.plan.actions);
+        if (!Object.keys(wanted).length) return ctx.skip('no npm packages declared by the plugins');
+        const { absent, uninstalled } = npmMissing(row.dir, wanted);
+        // webrium/console >= 2.4.0 writes the declared packages into package.json itself; an older one ignores the field.
+        if (absent.length) {
+          ctx.log(`package.json lacks ${absent.join(', ')} (webrium/console older than 2.4.0 does not add them): adding them with npm`);
+          await ctx.exec(ctx.settings.npm_bin, ['install', '--save', '--no-audit', '--no-fund', ...absent.map((n) => `${n}@${wanted[n]}`)], { cwd: row.dir });
+          return;
+        }
+        if (!uninstalled.length) return ctx.skip(`already installed: ${Object.keys(wanted).join(', ')}`);
+        ctx.log(`Installing ${uninstalled.join(', ')} (declared by the plugins, listed in package.json)`);
+        await ctx.exec(ctx.settings.npm_bin, ['install', '--no-audit', '--no-fund'], { cwd: row.dir });
+      },
+    },
+    {
       key: 'build',
       title: 'Build the frontend',
       async run(ctx) {
@@ -138,13 +158,13 @@ export default {
         if (!fs.existsSync(pkg) || !readJson(pkg).scripts?.build) return ctx.skip('the project has no build script');
         const res = await ctx.exec(ctx.settings.npm_bin, ['run', 'build'], { cwd: row.dir, allowFail: true });
         if (res.code === 0) return;
-        // Plugin definitions do not declare npm packages, so a plugin's frontend can need one the site lacks.
-        // Studio does not install packages guessed from a build error; it says what is missing and stays resumable.
+        // Packages a plugin declares ("npm" in its definition) are installed by the npm_deps step. A package a definition
+        // forgot to declare shows up here: Studio does not install packages guessed from a build error, it says what is missing.
         const missing = [...new Set([...`${res.stdout}\n${res.stderr}`.matchAll(/resolve import "([^".][^"]*)"/g)].map((m) => m[1]))];
         if (missing.length) {
           throw new Error(
             `The frontend build needs npm package(s) the site does not have: ${missing.join(', ')}. `
-            + `Plugin definitions do not declare npm packages. Check the package, run "npm install ${missing.join(' ')}" in ${row.dir}, then resume this job (it continues at the build step).`,
+            + `The plugin definition should declare it (field "npm" in org-plugins). Check the package, run "npm install ${missing.join(' ')}" in ${row.dir}, then resume this job (it continues at the build step).`,
           );
         }
         throw new Error(`npm run build failed (exit code ${res.code}). See the log above.`);

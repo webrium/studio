@@ -64,6 +64,7 @@ stable):
 | `apply` | per action: `plugin:install`, `plugin:update` or `plugin:remove`; progress is kept in job state so a resume skips finished plugins |
 | `compile` | `plugin:config:compile` |
 | `migrate` | `php webrium migrate` (skipped for removal only) |
+| `npm_deps` | npm packages the plugins declare (see below); skipped when none are declared or all are installed |
 | `build` | `npm run build` (skipped if the project has no build script) |
 | `setup_notes` | record setup guides of newly installed plugins as pending notes |
 | `verify` | when the dev server is running, `GET /` must not return a 5xx |
@@ -71,10 +72,15 @@ stable):
 A second job type, `refresh-sources` (`docs/repositories.md`), updates the shared clones; the plugin page's
 "Check for updates" runs it for `org-plugins` only.
 
-Known limit: plugin definitions do not declare npm packages. When a plugin's frontend imports one
-the site lacks (seen with `botflow`: `@vue-flow/core`), `build` fails with a message naming the
-missing package(s). Studio does not install packages guessed from a build error; install it by hand
-(or with Claude Code), then resume the job, which continues at `build`.
+**npm packages of a plugin.** A plugin whose frontend imports a package declares it in its definition
+(`org-plugins/definitions/<name>.json`) as `"npm": {"package": "version range"}` (ranges or tags only; no URL, git or
+file specifiers). The Console (`webrium/console` >= 2.4.0) adds the missing ones to the project `package.json` on
+install and update, remembers which it added and removes them again when the last plugin that declares them is
+removed. It never runs npm. Studio's `npm_deps` step runs `npm install` when declared packages are missing from
+`node_modules` (and installs them itself with `--save` when the project still has an older Console). Example:
+`insight` 1.2.5 declares `rrweb`, `rrweb-player`, `simpleheat`. If `build` still fails on a missing package, the
+definition lacks it: add it to the `npm` field in `org-plugins` (bump the version and export as the org-plugins
+README describes), then resume the job.
 
 ## 5. Setup notes
 

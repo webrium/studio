@@ -50,7 +50,7 @@ export function readAvailable() {
     try {
       const def = readDefinition(dir, name);
       const { zip, version } = latestZip(dir, name);
-      map.set(name, { name, version, zip, requires: def.require ?? {}, description: def.description ?? '' });
+      map.set(name, { name, version, zip, requires: def.require ?? {}, npm: def.npm && typeof def.npm === 'object' ? def.npm : {}, description: def.description ?? '' });
     } catch {
       // A definition without a package is not installable; leave it out of the list.
     }
